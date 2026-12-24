@@ -1,0 +1,35 @@
+name: gifts
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: |
+          python3 - <<'EOF'
+          import os, json, gzip, urllib.request as u
+          t = os.environ['TOKEN']
+          api = 'https://api.telegram.org/'
+          def get(path):
+              return u.urlopen(api + path).read()
+          os.makedirs('gifts', exist_ok=True)
+          out = {}
+          for g in json.loads(get(f'bot{t}/getAvailableGifts'))['result']['gifts']:
+              s = g['sticker']
+              if not s.get('is_animated'):
+                  continue
+              f = json.loads(get(f"bot{t}/getFile?file_id={s['file_id']}"))['result']['file_path']
+              name = f"gifts/{s['file_unique_id']}.json"
+              open(name, 'wb').write(gzip.decompress(get(f'file/bot{t}/{f}')))
+              out[s.get('emoji', '🎁').replace('\ufe0f', '')] = name
+          json.dump(out, open('gifts/list.json', 'w'))
+          EOF
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add gifts
+          git commit -m gifts
+          git push
