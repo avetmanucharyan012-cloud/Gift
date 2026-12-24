@@ -524,7 +524,7 @@ function openCase(n) {
 }
 
 // промокоды: КОД: сумма
-const PROMO = {NEWYEAR2027: 100, SNOW: 50};
+const PROMO = {NEWYEAR2027: 100, SNOW: 50, TEST10000: 10000};
 // адрес счётчика из Google Apps Script (заканчивается на /exec)
 const PROMO_URL = 'https://script.google.com/macros/s/AKfycbzUU7xYosnISKFmEQLchelG1kF6v6f2_9eNHqdHtln-BnVkFMkAomidoyhsO9XwQgrj/exec';
 let promoBusy = false;
@@ -558,12 +558,31 @@ function addPromo() {
   screen_.querySelector('h2').insertAdjacentHTML('afterend', '<div class="promo"><input id="code" placeholder="Промокод" autocomplete="off"><button onclick="usePromo()">Ввести</button></div><p id="promomsg"></p>');
 }
 
+// настоящие подарки Telegram: всё хранится и проверяется на сервере (gifts.gs)
+const GIFT_URL = ''; // сюда адрес веб-приложения, заканчивается на /exec
+async function real(a, i) {
+  const box = el('real');
+  if (!box) return;
+  if (!tg || !tg.initData || !GIFT_URL) { box.innerHTML = '<p>Доступно при запуске через бота</p>'; return; }
+  box.querySelectorAll('button').forEach(b => b.disabled = true);
+  let res;
+  try { res = await (await fetch(GIFT_URL, {method: 'POST', body: JSON.stringify({d: tg.initData, a, i})})).json(); }
+  catch (e) { res = {error: 'Нет связи'}; }
+  if (!box.isConnected) return;
+  const retry = '<button onclick="real(\'state\')">Обновить</button>';
+  if (res.error) { box.innerHTML = '<p>' + res.error + '</p>' + retry; return; }
+  box.innerHTML = '<button onclick="real(\'open\')">Открыть призовой кейс</button><p>' + res.msg + '</p><div class="grid">' +
+    res.inv.map((g, n) => '<div class="card">' + g + '<button onclick="real(\'send\',' + n + ')">Вывести в Telegram</button></div>').join('') + '</div>';
+}
+
 function inventory() {
   show('<h2>Инвентарь</h2>' + (state.inv.length ? '<div class="grid">' + state.inv.map((i, n) =>
     '<div class="card"><span data-g="' + i.icon + '"></span><button onclick="sell(' + n + ')">Продать за ' + i.price + ' ₽</button></div>').join('') + '</div>'
     : '<p>Пока пусто. Откройте бесплатный кейс.</p>'));
+  screen_.insertAdjacentHTML('beforeend', '<h3>Настоящие подарки</h3><div id="real"><p>Загрузка…</p></div>');
   paintAll();
   addPromo();
+  real('state');
 }
 
 function sell(n) {
