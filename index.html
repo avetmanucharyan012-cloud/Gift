@@ -526,7 +526,7 @@ function openCase(n) {
 // промокоды: КОД: сумма
 const PROMO = {NEWYEAR2027: 100, SNOW: 50};
 // адрес счётчика из Google Apps Script (заканчивается на /exec)
-const PROMO_URL = 'ВСТАВЬТЕ_ССЫЛКУ';
+const PROMO_URL = 'https://script.google.com/macros/s/AKfycbzUU7xYosnISKFmEQLchelG1kF6v6f2_9eNHqdHtln-BnVkFMkAomidoyhsO9XwQgrj/exec';
 let promoBusy = false;
 async function limitedPromo(code, msg) {
   state.used = state.used || [];
