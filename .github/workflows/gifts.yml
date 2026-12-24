@@ -12,7 +12,7 @@ jobs:
         run: |
           python3 - <<'EOF'
           import os, json, gzip, urllib.request as u
-          t = os.environ['TOKEN']
+          import re; m = re.search(r'\d{6,}:[\w-]{30,}', os.environ['TOKEN']); t = m.group() if m else exit('NO TOKEN, length %d' % len(os.environ['TOKEN']))
           api = 'https://api.telegram.org/'
           def get(path):
               return u.urlopen(api + path).read()
