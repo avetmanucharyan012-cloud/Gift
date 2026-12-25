@@ -174,7 +174,7 @@ for (const p in TIERS) TIERS[p].split(' ').forEach(k => PRICE[k] = +p);
 NFT.forEach(k => PRICE[k] = PRICE[k] || 2500);
 // shares: {цена: общий шанс уровня}, делится поровну между его NFT
 // NFT кейса «NFT и подарки»; все остальные идут в «Только NFT»
-const MIXED = 'petsnake lolpop jellybunny crystalball swisswatch preciouspeach durovscap plushpepe toybear tophat signetring lootbag genielamp scaredcat heartlocket'.split(' ');
+const MIXED = 'petsnake lolpop jellybunny crystalball toybear tophat signetring'.split(' ');
 const nfts = (shares, mixed) => Object.keys(shares).flatMap(p => {
   const list = NFT.filter(k => PRICE[k] === +p && MIXED.includes(k) === mixed);
   return list.map(k => [k, +p, shares[p] / list.length]);
@@ -186,8 +186,8 @@ const CASES = [
   {name: 'Обычный', price: 50, items: [['🧸',15,45.05],['💝',20,30],['🌹',40,18],['🎂',100,5],['🚀',150,1],['🏆',300,0.5],['💍',600,0.3],['💎',1500,0.15]]},
   {name: 'Редкий', price: 230, items: [['🧸',15,7],['💝',20,7],['🌹',40,18],['🎂',100,22],['🚀',150,22],['🏆',300,17],['💍',600,5.5],['💎',1500,1],['petsnake',2000,0.5]]},
   {name: 'Элитный', price: 1000, items: [['🧸',15,2],['💝',20,3],['🌹',40,5],['🎂',100,10],['🚀',150,15],['🏆',300,17],['💍',600,28],['💎',1500,15],['petsnake',2000,3],['lolpop',2500,1.4],['jellybunny',4000,0.5],['crystalball',6000,0.1]]},
-  {name: 'NFT и подарки', price: 2000, items: [['💍',600,45],['💎',1500,35], ...nfts({2000: 5, 2500: 11, 6000: 3, 12000: 0.8, 25000: 0.15, 60000: 0.04, 100000: 0.01}, true)]},
-  {name: 'Только NFT', price: 5000, items: nfts({2500: 75, 6000: 18, 12000: 6, 25000: 1}, false)}
+  {name: 'NFT и подарки', price: 2000, items: [['💍',600,45],['💎',1500,35], ...nfts({2000: 6, 2500: 9, 6000: 5}, true)]},
+  {name: 'Только NFT', price: 5000, items: nfts({2500: 70, 6000: 17, 12000: 10.1, 25000: 2.5, 60000: 0.3, 100000: 0.1}, false)}
 ];
 const DAY = 24 * 60 * 60 * 1000;
 
