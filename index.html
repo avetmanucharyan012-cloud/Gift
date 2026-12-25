@@ -265,6 +265,7 @@ function games() {
     ['mines', 'Сапёр', 'Ищи кристаллы', svg('<path d="M16 8h32l12 16-28 34L4 24Z" fill="#a5f3fc"/><path d="M4 24h56L32 58Z" fill="#38bdf8"/>')],
     ['tower', 'Башня', '8 этажей удачи', svg('<path d="M14 60V18h7v7h7v-7h8v7h7v-7h7v42Z" fill="#fde68a"/><path d="M27 60V46a5 5 0 0 1 10 0v14Z" fill="#7c2d12"/><path d="M32 18V2l14 5-14 5" fill="#f43f5e" stroke="#fff"/>')],
     ['plinko', 'Плинко', 'Шарик и множители', svg('<g fill="#fff"><circle cx="32" cy="10" r="7"/><circle cx="22" cy="30" r="4"/><circle cx="42" cy="30" r="4"/><circle cx="12" cy="50" r="4"/><circle cx="32" cy="50" r="4"/><circle cx="52" cy="50" r="4"/></g>')],
+    ['blackjack', 'Блэкджек', 'Набери 21', svg('<rect x="8" y="8" width="32" height="46" rx="6" fill="#fff" transform="rotate(-10 24 31)"/><rect x="26" y="10" width="32" height="46" rx="6" fill="#fde68a" transform="rotate(8 42 33)"/><text x="42" y="41" text-anchor="middle" font-size="22" font-weight="700" fill="#111">21</text>')],
     ['upgrade', 'Апгрейдер', 'Улучши подарок', svg('<path d="M32 6L54 30H42v12H22V30H10Z" fill="#fde68a"/><path d="M22 48h20v5H22zM22 57h20v5H22z" fill="#fff"/>')]];
   show('<h2>Игры</h2><div class="tiles">' + list.map((g, i) => '<button class="tile t' + i % 5 + '" onclick="' + g[0] + 'Game()">' + g[1] + '<small>' + g[2] + '</small>' + g[3] + '</button>').join('') +
     '</div>' + (state.coins < 1 ? '<p>Откройте бесплатный кейс, чтобы получить деньги для игры.</p>' : ''));
@@ -589,7 +590,7 @@ function openCase(n) {
 }
 
 // промокоды: КОД: сумма
-const PROMO = {NEWYEAR2027: 100, SNOW: 50, TEST10000: 10000, MAXIMGOLDA: 500, ANTONGOLDA: 500, KOBILGOLDA: 500};
+const PROMO = {NEWYEAR2027: 100, SNOW: 50, TEST10000: 10000, MAXIMGOLDA: 500, ANTONGOLDA: 500, KOBILGOLDA: 500, MATVEYGOLDA: 500};
 // адрес счётчика из Google Apps Script (заканчивается на /exec)
 const PROMO_URL = 'https://script.google.com/macros/s/AKfycbzUU7xYosnISKFmEQLchelG1kF6v6f2_9eNHqdHtln-BnVkFMkAomidoyhsO9XwQgrj/exec';
 let promoBusy = false;
@@ -727,6 +728,67 @@ function link() {
       done();
     });
   });
+}
+
+// блэкджек: дилер берёт до 17, победа ×2, блэкджек ×2,5, ничья возвращает ставку
+const draw = () => ({r: ['A','2','3','4','5','6','7','8','9','10','J','Q','K'][Math.random() * 13 | 0], s: '♠♥♦♣'[Math.random() * 4 | 0]});
+function score(hand) {
+  let sum = 0, aces = 0;
+  hand.forEach(c => { if (c.r === 'A') { aces++; sum += 11; } else sum += 'JQK'.includes(c.r) ? 10 : +c.r; });
+  while (sum > 21 && aces--) sum -= 10;
+  return sum;
+}
+const cardBox = (inner, style) => '<span style="position:relative;display:inline-block;width:58px;height:84px;margin-left:-6px;border-radius:8px;box-shadow:0 4px 10px #0008;vertical-align:top;' + style + '">' + inner + '</span>';
+const cardBack = () => cardBox('', 'box-sizing:border-box;border:4px solid #fff;background:repeating-linear-gradient(45deg,#b91c1c 0 5px,#7f1d1d 5px 10px)');
+function cardHtml(c) {
+  const corner = pos => '<span style="position:absolute;' + pos + ';font:700 15px/15px Georgia,serif;text-align:center">' + c.r + '<br>' + c.s + '</span>';
+  return cardBox(corner('left:5px;top:5px') + '<span style="position:absolute;left:0;right:0;top:25px;font-size:32px;line-height:34px">' + c.s + '\uFE0E</span>' +
+    corner('right:5px;bottom:5px;transform:rotate(180deg)'), 'background:#fff;color:' + ('♥♦'.includes(c.s) ? '#dc2626' : '#111'));
+}
+
+function blackjackGame() {
+  table('Блэкджек', r => {
+    const me = [draw(), draw()], dealer = [draw(), draw()];
+    const render = open => {
+      el('dealer').innerHTML = open ? dealer.map(cardHtml).join('') : cardHtml(dealer[0]) + cardBack();
+      el('me').innerHTML = me.map(cardHtml).join('');
+      el('dsum').textContent = open ? score(dealer) : '?';
+      el('msum').textContent = score(me);
+    };
+    const finish = (m, text) => {
+      render(true);
+      el('hit').disabled = el('stand').disabled = true;
+      if (m) { r.set(m); r.take(); el('info').textContent = text; } else r.lose(text);
+    };
+    const stand = () => {
+      while (score(dealer) < 17) dealer.push(draw());
+      const a = score(me), b = score(dealer);
+      if (b > 21 || a > b) finish(2, 'Победа! ×2');
+      else if (a === b) finish(1, 'Ничья, ставка вернулась');
+      else finish(0, 'Дилер выиграл');
+    };
+    el('info').textContent = 'Ещё карту или хватит?';
+    el('hit').disabled = el('stand').disabled = false;
+    el('hit').onclick = () => {
+      me.push(draw()); render(false);
+      if (score(me) > 21) finish(0, 'Перебор');
+      else if (score(me) === 21) stand();
+    };
+    el('stand').onclick = stand;
+    render(false);
+    // блэкджек с раздачи
+    const mine = score(me) === 21, theirs = score(dealer) === 21;
+    if (mine && theirs) finish(1, 'Ничья, ставка вернулась');
+    else if (mine) finish(2.5, 'Блэкджек! ×2,5');
+    else if (theirs) finish(0, 'У дилера блэкджек');
+  });
+  el('board').className = '';
+  el('board').innerHTML = '<div style="padding:14px 8px 18px;border-radius:120px/60px;border:10px solid #6b3f1d;background:radial-gradient(circle,#16a34a,#065f36 75%);box-shadow:inset 0 0 30px #0009,0 8px 24px #0008">' +
+    '<div style="font-size:14px">Дилер: <b id="dsum">–</b></div><div id="dealer" style="min-height:84px;margin:6px 0"></div>' +
+    '<div style="margin:10px 0;color:#fde68a;font:700 13px Georgia,serif;letter-spacing:2px">БЛЭКДЖЕК ПЛАТИТ 3 : 2</div>' +
+    '<div id="me" style="min-height:84px;margin:6px 0"></div><div style="font-size:14px">Вы: <b id="msum">–</b></div></div>' +
+    '<button id="hit" disabled>Ещё</button> <button id="stand" disabled>Хватит</button>';
+  el('take').style.display = 'none';
 }
 
 games();
