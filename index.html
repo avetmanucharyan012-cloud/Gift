@@ -173,8 +173,10 @@ const PRICE = {};
 for (const p in TIERS) TIERS[p].split(' ').forEach(k => PRICE[k] = +p);
 NFT.forEach(k => PRICE[k] = PRICE[k] || 2500);
 // shares: {цена: общий шанс уровня}, делится поровну между его NFT
-const nfts = shares => Object.keys(shares).flatMap(p => {
-  const list = NFT.filter(k => PRICE[k] === +p);
+// NFT кейса «NFT и подарки»; все остальные идут в «Только NFT»
+const MIXED = 'petsnake lolpop jellybunny crystalball swisswatch preciouspeach durovscap plushpepe toybear tophat signetring lootbag genielamp scaredcat heartlocket'.split(' ');
+const nfts = (shares, mixed) => Object.keys(shares).flatMap(p => {
+  const list = NFT.filter(k => PRICE[k] === +p && MIXED.includes(k) === mixed);
   return list.map(k => [k, +p, shares[p] / list.length]);
 });
 const tag = i => NAMES[i] ? NAMES[i] + ' · ' : '';
@@ -184,8 +186,8 @@ const CASES = [
   {name: 'Обычный', price: 50, items: [['🧸',15,45.05],['💝',20,30],['🌹',40,18],['🎂',100,5],['🚀',150,1],['🏆',300,0.5],['💍',600,0.3],['💎',1500,0.15]]},
   {name: 'Редкий', price: 230, items: [['🧸',15,7],['💝',20,7],['🌹',40,18],['🎂',100,22],['🚀',150,22],['🏆',300,17],['💍',600,5.5],['💎',1500,1],['petsnake',2000,0.5]]},
   {name: 'Элитный', price: 1000, items: [['🧸',15,2],['💝',20,3],['🌹',40,5],['🎂',100,10],['🚀',150,15],['🏆',300,17],['💍',600,28],['💎',1500,15],['petsnake',2000,3],['lolpop',2500,1.4],['jellybunny',4000,0.5],['crystalball',6000,0.1]]},
-  {name: 'NFT и подарки', price: 2000, items: [['💍',600,45],['💎',1500,35], ...nfts({2000: 5, 2500: 11, 6000: 3, 12000: 0.8, 25000: 0.15, 60000: 0.04, 100000: 0.01})]},
-  {name: 'Только NFT', price: 5000, items: nfts({2000: 20, 2500: 58, 6000: 16, 12000: 5, 25000: 0.75, 60000: 0.2, 100000: 0.05})}
+  {name: 'NFT и подарки', price: 2000, items: [['💍',600,45],['💎',1500,35], ...nfts({2000: 5, 2500: 11, 6000: 3, 12000: 0.8, 25000: 0.15, 60000: 0.04, 100000: 0.01}, true)]},
+  {name: 'Только NFT', price: 5000, items: nfts({2500: 75, 6000: 18, 12000: 6, 25000: 1}, false)}
 ];
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -548,7 +550,7 @@ function selectCase(n) {
   show('<button class="back" onclick="cases()">← Назад</button><h2>' + c.name + ' кейс</h2><div id="drop">' + cover(n) +
     '</div><h3>Что может выпасть</h3><p></p><div class="grid">' + c.items.map(i =>
     '<div class="card"><span class="art"' + (money(i) ? '>' + face(i) : ' data-g="' + i[0] + '">') + '</span><small>' +
-    (money(i) ? 'деньги' : tag(i[0]) + i[1] + ' ₽') + '</small><small>шанс ' + String(+i[2].toFixed(3)).replace('.', ',') + '%</small></div>').join('') + '</div>');
+    (money(i) ? 'деньги' : tag(i[0]) + i[1] + ' ₽') + '</small></div>').join('') + '</div>');
   el('drop').appendChild(openButton(n));
   paintAll();
   window.scrollTo(0, 0);
