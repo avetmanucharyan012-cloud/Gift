@@ -629,6 +629,8 @@ const GIFT_URL = 'https://script.google.com/macros/s/AKfycbxuPOTBGdZ2F5SP0YnYLIa
 screen_.insertAdjacentHTML('beforebegin', '<div id="online" style="text-align:center;font-size:14px;color:#c9c3ee"></div>');
 async function ping() {
   const line = document.getElementById('online');
+  // тест вида: видит только владелец, игроки видят настоящий счётчик
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id === 5187800274) { line.textContent = '🧪 Тест, онлайн: 286'; return; }
   if (!GIFT_URL || !tg || !tg.initData) { line.textContent = 'Онлайн: только при запуске через бота'; return; }
   if (document.hidden) return;
   try {
