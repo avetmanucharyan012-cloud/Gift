@@ -628,12 +628,15 @@ const GIFT_URL = 'https://script.google.com/macros/s/AKfycbyPoDdTEBaPb3SURaLEh18
 // счётчик онлайн
 screen_.insertAdjacentHTML('beforebegin', '<div id="online" style="text-align:center;font-size:14px;color:#c9c3ee"></div>');
 async function ping() {
-  if (!GIFT_URL || !tg || !tg.initData || document.hidden) return;
+  const line = document.getElementById('online');
+  if (!GIFT_URL || !tg || !tg.initData) { line.textContent = 'Онлайн: только при запуске через бота'; return; }
+  if (document.hidden) return;
   try {
     const r = await (await fetch(GIFT_URL, {method: 'POST', body: JSON.stringify({d: tg.initData, a: 'ping'})})).json();
-    if (r.online) document.getElementById('online').textContent = '🟢 Онлайн: ' + r.online;
-  } catch (e) {}
+    line.textContent = r.online ? '🟢 Онлайн: ' + r.online : '⚠️ ' + (r.error || 'Обновите версию скрипта');
+  } catch (e) { line.textContent = '⚠️ Онлайн: нет связи со скриптом'; }
 }
+document.getElementById('online').textContent = 'Онлайн: проверяю…';
 setTimeout(ping);
 setInterval(ping, 60000);
 
