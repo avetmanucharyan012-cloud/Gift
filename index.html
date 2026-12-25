@@ -624,7 +624,19 @@ function addPromo() {
 }
 
 // настоящие подарки Telegram: всё хранится и проверяется на сервере (gifts.gs)
-const GIFT_URL = ''; // сюда адрес веб-приложения, заканчивается на /exec
+const GIFT_URL = 'https://script.google.com/macros/s/AKfycbyPoDdTEBaPb3SURaLEh18MO50E0InnFnkX1IDLTmW-tK1xZTOsmCt1B6lTyNRmZrMk/exec'; // сюда адрес веб-приложения, заканчивается на /exec
+// счётчик онлайн
+screen_.insertAdjacentHTML('beforebegin', '<div id="online" style="text-align:center;font-size:14px;color:#c9c3ee"></div>');
+async function ping() {
+  if (!GIFT_URL || !tg || !tg.initData || document.hidden) return;
+  try {
+    const r = await (await fetch(GIFT_URL, {method: 'POST', body: JSON.stringify({d: tg.initData, a: 'ping'})})).json();
+    if (r.online) document.getElementById('online').textContent = '🟢 Онлайн: ' + r.online;
+  } catch (e) {}
+}
+setTimeout(ping);
+setInterval(ping, 60000);
+
 async function real(a, i) {
   const box = el('real');
   if (!box) return;
